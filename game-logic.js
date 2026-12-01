@@ -516,6 +516,7 @@
 
   const PIN_MIN_AREA = 1000;   /* m²: about 154 buildings, each big enough to aim at */
   const PIN_FULL = 25, PIN_ZERO = 500;
+  const PIN_LANDED = 30;      /* m: a tap this close to a wall reads as "on" that building */
 
   /** Buildings worth asking for by name: notable (w=1) or big enough to find. */
   function pinPool(all) {
@@ -563,6 +564,20 @@
 
   /** Metres from a tap to the building: 0 inside it, else to its nearest wall. */
   function pinDistance(pt, b) { return pinNearest(pt, b)[2]; }
+
+  /** Which other building a missed tap landed on, so a miss teaches the map: the named
+   *  building whose walls are nearest the tap, if within PIN_LANDED metres (0 inside it);
+   *  null for a tap on the answer itself or out on open ground. Ties keep the earlier. */
+  function pinLanded(pt, all, answer) {
+    if (inside(pt, answer.p)) return null;
+    let best = null;
+    all.forEach(function (b) {
+      if (b.n === answer.n) return;
+      const m = pinDistance(pt, b);
+      if (m <= PIN_LANDED && (!best || m < best.m)) best = { b: b, m: m };
+    });
+    return best;
+  }
 
   /** 100 within 25 m of the walls, falling straight to 0 at 500 m. */
   function pinPoints(metres) {
@@ -636,6 +651,7 @@
     centre: centre, closeView: closeView, neighbours: neighbours, areas: areas, inArea: inArea, roundsFor: roundsFor,
     FIXED_KEY: FIXED_KEY, parseFixed: parseFixed, fix: fix, misses: misses, missRounds: missRounds,
     pinPool: pinPool, pinRounds: pinRounds, inside: inside, pinNearest: pinNearest, pinDistance: pinDistance,
+    pinLanded: pinLanded, PIN_LANDED: PIN_LANDED,
     pinPoints: pinPoints, pinSquare: pinSquare, pinShare: pinShare, PIN_FULL: PIN_FULL, PIN_ZERO: PIN_ZERO,
     thenPoints: thenPoints, thenSquare: thenSquare, thenRounds: thenRounds, thenShare: thenShare,
     THEN_FULL: THEN_FULL, THEN_ZERO: THEN_ZERO, THEN_MIN: THEN_MIN, THEN_MAX: THEN_MAX,

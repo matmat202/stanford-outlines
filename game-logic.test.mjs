@@ -828,6 +828,37 @@ ok("pickRounds: still works when no building is flagged",
   ok("pinNearest: to a slanted wall, at its foot",
      same(G.pinNearest([130, 80], T), [124, 68, 30 / Math.sqrt(5)]), JSON.stringify(G.pinNearest([130, 80], T)));
   ok("inside: just under the slanted wall (y 70 at x 120) is inside", G.inside([120, 69], T.p));
+  // pinLanded: which other building a missed tap is on. Three buildings in a row, the
+  // answer in the middle, and a far one at 200 so "open ground" is reachable.
+  const Ans = { n: "Answer", p: [100, 0, 120, 0, 120, 20, 100, 20] };
+  const Wst = { n: "West", p: [0, 0, 40, 0, 40, 20, 0, 20] };
+  const Est = { n: "East", p: [160, 0, 180, 0, 180, 20, 160, 20] };
+  const Twin = { n: "Answer", p: [300, 0, 320, 0, 320, 20, 300, 20] };
+  const row = [Wst, Ans, Est, Twin];
+  const land = (pt) => { const r = G.pinLanded(pt, row, Ans); return r && [r.b.n, Math.round(r.m * 1e6) / 1e6]; };
+  ok("pinLanded: a tap inside another building is on it, 0 m", JSON.stringify(land([20, 10])) === '["West",0]', JSON.stringify(land([20, 10])));
+  ok("pinLanded: a tap inside the answer names nothing", land([110, 10]) === null, JSON.stringify(land([110, 10])));
+  ok("pinLanded: 30 m off a wall still counts (the bound is inclusive)", JSON.stringify(land([70, 10])) === '["West",30]', JSON.stringify(land([70, 10])));
+  ok("pinLanded: 31 m off every other wall is open ground", land([71, 10]) === null, JSON.stringify(land([71, 10])));
+  ok("pinLanded: nearer to East than to the answer still names East, not the answer",
+     JSON.stringify(land([150, 10])) === '["East",10]', JSON.stringify(land([150, 10])));
+  ok("pinLanded: between two, the nearer wins (West 20 m vs answer-side East 140 m)",
+     JSON.stringify(land([60, 30])) === '["West",' + Math.round(Math.hypot(20, 10) * 1e6) / 1e6 + ']', JSON.stringify(land([60, 30])));
+  ok("pinLanded: a building sharing the answer's name is never named as a different one",
+     land([310, 10]) === null, JSON.stringify(land([310, 10])));
+  eq("pinLanded: PIN_LANDED is 30 m", G.PIN_LANDED, 30);
+  // On the shipped data: a tap at a real building's own centre, asked about another,
+  // names that building; asked about itself, names nothing.
+  {
+    const [x, y] = [B[0], B[1]];
+    const c = G.centre(x);
+    if (G.inside(c, x.p) && !G.inside(c, y.p)) {
+      const r = G.pinLanded(c, B, y);
+      ok("pinLanded: on the shipped map, a tap inside " + x.n + " names it", !!r && r.m === 0 && r.b.n === x.n, JSON.stringify(r && [r.b.n, r.m]));
+    } else ok("pinLanded: shipped-data fixture still has a centre inside its building", false, x.n);
+    ok("pinLanded: on the shipped map, a tap inside the answer names nothing",
+       G.pinLanded(G.centre(x), B, x) === null || !G.inside(G.centre(x), x.p));
+  }
   ok("inside: just over it is not", !G.inside([120, 71], T.p));
 
   // bbox over a ring whose LAST vertex holds the extreme y.

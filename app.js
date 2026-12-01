@@ -335,9 +335,10 @@
     return d + "Z";
   }
 
-  function drawPinMap(answer, tap, near) {
+  function drawPinMap(answer, tap, near, landed) {
     const H = DATA.campus.h;
     let extra = "";
+    if (landed) extra += '<path class="pin-landed" d="' + ringD(landed.b) + '"/>';
     if (answer) extra += '<path class="mini-one" d="' + ringD(answer) + '"/>';
     if (tap && near && near[2] > 0) {
       extra += '<line class="pin-line" x1="' + tap[0].toFixed(0) + '" y1="' + (H - tap[1]).toFixed(0) +
@@ -394,13 +395,15 @@
     const m = near ? near[2] : Infinity;
     pinDists.push(m);
     const pts = G.pinPoints(m);
-    drawPinMap(b, near ? pinTap : null, near);
+    const landed = near ? G.pinLanded(pinTap, DATA.buildings, b) : null;
+    drawPinMap(b, near ? pinTap : null, near, landed);
     $("pinActs").hidden = true; $("pinHint").hidden = true;
     $("pinTally").textContent = pinTotal() + " points";
     $("pinName").textContent = b.n;
     $("pinNote").textContent = !near ? "Skipped — this is where it is." :
       m === 0 ? "Right on it. 100 points." :
-      Math.round(m).toLocaleString("en-US") + " m from its walls. " + pts + (pts === 1 ? " point." : " points.");
+      Math.round(m).toLocaleString("en-US") + " m from its walls. " + pts + (pts === 1 ? " point." : " points.") +
+      (landed ? (landed.m === 0 ? " Your pin is on " : " Your pin is by ") + landed.b.n + "." : "");
     osmLink("pinOsm", b);
     $("pinVerdict").className = "verdict on";
     $("pinVerdict").setAttribute("aria-hidden", "false");
