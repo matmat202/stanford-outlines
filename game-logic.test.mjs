@@ -983,6 +983,25 @@ ok("pickRounds: still works when no building is flagged",
        lab(three.concat([Object.assign(sqE("Tower", 80, 50, 1), { w: 1 })])).label, "Around Tower");
     const tie = three.concat([sqE("Alder, Bldg 1", 80, 10, 1), sqE("Alder, Bldg 2", 90, 20, 1), sqE("Alder, Bldg 3", 100, 30, 1)]);
     eq("areas: two estates of three tie to the alphabetically first", lab(tie).label, "Around Alder");
+    // The comma guard reads `i > 0`, and no shipped name has a comma at index 0 or 1 (294
+    // buildings, 8 with a comma, none there), so `i > 1` changed nothing the sweep could
+    // see and survived (2026-12-02). areas() takes the pool as a parameter and a
+    // one-character estate is legitimate input, so it is pinned here. The lone building is
+    // the BIGGER one, or the estate branch and the fall-through would agree and this would
+    // measure nothing.
+    const oneChar = [sqE("Big Shed", 0, 9000, 1), sqE("A, Bldg 1", 20, 100, 1),
+      sqE("A, Bldg 2", 40, 200, 1), sqE("A, Bldg 3", 60, 300, 1)];
+    eq("areas: a ONE-character estate name still groups (the guard rejects index 0, not 1)",
+       lab(oneChar).label, "Around A");
+    eq("areas: ...and the area sits at that estate's biggest member", lab(oneChar).near, "A, Bldg 3");
+    // The other end of the same guard: a leading comma never names an area. Not because
+    // `i > 0` rejects it -- read as `i >= 0` it groups them under the key "" -- but because
+    // `best && ...` makes an empty-string key falsy, so estateOf returns [] either way.
+    // That is why `i >= 0` is a measured equivalent and `i > 1` is not.
+    const leading = [sqE("Big Shed", 0, 9000, 1), sqE(", Bldg 1", 20, 100, 1),
+      sqE(", Bldg 2", 40, 200, 1), sqE(", Bldg 3", 60, 300, 1)];
+    eq("areas: a leading comma names no estate, so the biggest lone building wins",
+       lab(leading).label, "Around Big Shed");
     eq("areas: the larger estate wins over an earlier-alphabet smaller one",
        lab(tie.concat([sqE("Vale, Bldg D", 110, 5, 1)])).label, "Around Vale");
   }
