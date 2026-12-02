@@ -326,6 +326,7 @@
    * fun: nothing here touches the daily record. */
 
   let pinGame = [], pinAt = 0, pinDists = [], pinTap = null, pinLabelText = "";
+  let pinZoom = null;   /* the zoomed viewBox once the round's first tap lands; null = the whole campus */
 
   function ringD(x) {
     let d = "";
@@ -345,8 +346,10 @@
         '" x2="' + near[0].toFixed(0) + '" y2="' + (H - near[1]).toFixed(0) + '"/>';
     }
     if (tap) extra += '<circle class="pin-dot" r="26" cx="' + tap[0].toFixed(0) + '" cy="' + (H - tap[1]).toFixed(0) + '"/>';
+    const vb = !answer && pinZoom ? pinZoom.map((v) => v.toFixed(1)).join(" ") : "0 0 " + DATA.campus.w + " " + H;
     $("pinMap").innerHTML =
-      '<svg viewBox="0 0 ' + DATA.campus.w + " " + H + '" role="img" aria-label="Campus map: every mapped building' +
+      '<svg viewBox="' + vb + '" role="img" aria-label="Campus map: every mapped building' +
+      (!answer && pinZoom ? ", zoomed in around your pin" : "") +
       (answer ? ", with " + esc(answer.n) + " picked out" : "") + '"' + (answer ? ' class="pinned"' : "") +
       '><path class="mini-all" d="' + campusBase() + '"/>' + extra + "</svg>";
     if (!answer) $("pinMap").querySelector("svg").addEventListener("click", pinClick);
@@ -361,8 +364,12 @@
     pt.x = ev.clientX; pt.y = ev.clientY;
     const c = pt.matrixTransform(m.inverse());
     pinTap = [c.x, DATA.campus.h - c.y];
+    /* The first tap zooms in around itself (game-logic.js pinView); later taps move the pin. */
+    if (!pinZoom) pinZoom = G.pinView(pinTap, DATA.campus);
     drawPinMap(null, pinTap, null);
     $("pinLock").disabled = false;
+    $("pinWhole").hidden = false;
+    $("pinHint").textContent = "Tap again to move the pin, or lock it in.";
   }
 
   function startPin(seed, label) {
@@ -377,7 +384,9 @@
 
   function showPin() {
     const b = pinGame[pinAt];
-    pinTap = null;
+    pinTap = null; pinZoom = null;
+    $("pinWhole").hidden = true;
+    $("pinHint").textContent = PIN_HINT;
     $("pinLabel").textContent = "Round " + (pinAt + 1) + " of " + pinGame.length;
     $("pinTally").textContent = pinTotal() + " points";
     $("pinAsk").textContent = "Where is " + b.n + "?";
@@ -386,6 +395,16 @@
     $("pinActs").hidden = false; $("pinHint").hidden = false;
     $("pinLock").disabled = true;
     drawPinMap(null, null, null);
+  }
+
+  const PIN_HINT = "Tap the map near where you think it is: it zooms in so you can place the pin. North is up; the map is every mapped building on campus.";
+
+  /* Back out to the whole campus, keeping the pin. */
+  function pinWhole() {
+    pinZoom = null;
+    drawPinMap(null, pinTap, null);
+    $("pinWhole").hidden = true;
+    $("pinHint").textContent = PIN_HINT;
   }
 
   function lockPin(skip) {
@@ -606,6 +625,7 @@
     $("next").addEventListener("click", next);
     $("pinLock").addEventListener("click", () => lockPin(false));
     $("pinSkip").addEventListener("click", () => lockPin(true));
+    $("pinWhole").addEventListener("click", pinWhole);
     $("pinNext").addEventListener("click", nextPin);
     $("thenLock").addEventListener("click", lockThen);
     $("thenNext").addEventListener("click", nextThen);

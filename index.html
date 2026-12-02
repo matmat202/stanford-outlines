@@ -75,7 +75,7 @@ h1{font-size:24px;margin:4px 0 2px}h1 .red{color:var(--accent)}
   background:var(--card);color:var(--ink);cursor:pointer}
 .ghost:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.actions[hidden]{display:none}
+.actions[hidden]{display:none}.ghost[hidden]{display:none}
 
 .areas-h{font-size:17px;margin:22px 0 2px}
 .areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
@@ -166,10 +166,11 @@ footer a{color:var(--accent)}
     </div>
     <p class="ask" id="pinAsk"></p>
     <div class="stage map" id="pinMap"></div>
-    <p class="pin-hint" id="pinHint">Tap the map where you think it is. North is up; the map is every mapped building on campus.</p>
+    <p class="pin-hint" id="pinHint">Tap the map near where you think it is: it zooms in so you can place the pin. North is up; the map is every mapped building on campus.</p>
     <div class="actions" id="pinActs">
       <button type="button" class="go" id="pinLock" disabled>Lock it in</button>
       <button type="button" class="ghost" id="pinSkip">I don’t know</button>
+      <button type="button" class="ghost" id="pinWhole" hidden>Whole map</button>
     </div>
     <div class="verdict" id="pinVerdict" aria-hidden="true">
       <h2 id="pinName"></h2>

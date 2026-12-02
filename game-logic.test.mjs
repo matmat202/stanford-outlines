@@ -847,6 +847,27 @@ ok("pickRounds: still works when no building is flagged",
   ok("pinLanded: a building sharing the answer's name is never named as a different one",
      land([310, 10]) === null, JSON.stringify(land([310, 10])));
   eq("pinLanded: PIN_LANDED is 30 m", G.PIN_LANDED, 30);
+  // pinView: the first tap zooms in. A 300 x 600 campus at PIN_ZOOM 3 gives a 100 x 200
+  // window; y is flipped (campus y up, SVG y down), and the window never leaves the campus.
+  {
+    const C = { w: 300, h: 600 }, v = (t) => JSON.stringify(G.pinView(t, C));
+    eq("PIN_ZOOM is 3", G.PIN_ZOOM, 3);
+    eq("pinView: a central tap is the window's centre, y flipped", v([150, 400]), "[100,100,100,200]");
+    eq("pinView: off-centre, still centred on the tap", v([120, 350]), "[70,150,100,200]");
+    eq("pinView: near the west edge it slides in, not out", v([10, 300]), "[0,200,100,200]");
+    eq("pinView: near the east edge it slides in", v([295, 300]), "[200,200,100,200]");
+    eq("pinView: near the north edge (campus top, SVG y 0) it slides in", v([150, 590]), "[100,0,100,200]");
+    eq("pinView: near the south edge it slides in", v([150, 5]), "[100,400,100,200]");
+    eq("pinView: exactly at the clamp boundary is not moved", v([50, 500]), "[0,0,100,200]");
+    // On the shipped campus: every building's centre is inside the window it opens.
+    let out = 0;
+    for (const b of DATA.buildings) {
+      const c = G.centre(b), [x, y, w, h] = G.pinView(c, DATA.campus), sy = DATA.campus.h - c[1];
+      if (!(c[0] >= x && c[0] <= x + w && sy >= y && sy <= y + h && x >= 0 && y >= 0 &&
+            x + w <= DATA.campus.w + 1e-9 && y + h <= DATA.campus.h + 1e-9)) out++;
+    }
+    eq("pinView: on the shipped campus, each centre lies in its window and the window in the campus", out, 0);
+  }
   // On the shipped data: a tap at a real building's own centre, asked about another,
   // names that building; asked about itself, names nothing.
   {

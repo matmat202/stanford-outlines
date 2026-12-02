@@ -517,6 +517,7 @@
   const PIN_MIN_AREA = 1000;   /* m²: about 154 buildings, each big enough to aim at */
   const PIN_FULL = 25, PIN_ZERO = 500;
   const PIN_LANDED = 30;      /* m: a tap this close to a wall reads as "on" that building */
+  const PIN_ZOOM = 3;         /* the first tap zooms the map in this many times */
 
   /** Buildings worth asking for by name: notable (w=1) or big enough to find. */
   function pinPool(all) {
@@ -577,6 +578,17 @@
       if (m <= PIN_LANDED && (!best || m < best.m)) best = { b: b, m: m };
     });
     return best;
+  }
+
+  /** The pin map after its first tap: a window 1/PIN_ZOOM of the campus each way, centred
+   *  on the tap and slid back inside the campus, as an SVG viewBox [x, y, w, h] (y down).
+   *  On a phone the whole campus is ~340 px across, ~8 m a pixel, so a fingertip spans
+   *  ~300 m against a 25 m full-marks bar; zoomed, the user can see what they are aiming at. */
+  function pinView(tap, campus) {
+    const w = campus.w / PIN_ZOOM, h = campus.h / PIN_ZOOM;
+    const x = Math.min(Math.max(tap[0] - w / 2, 0), campus.w - w);
+    const y = Math.min(Math.max(campus.h - tap[1] - h / 2, 0), campus.h - h);
+    return [x, y, w, h];
   }
 
   /** 100 within 25 m of the walls, falling straight to 0 at 500 m. */
@@ -651,7 +663,7 @@
     centre: centre, closeView: closeView, neighbours: neighbours, areas: areas, inArea: inArea, roundsFor: roundsFor,
     FIXED_KEY: FIXED_KEY, parseFixed: parseFixed, fix: fix, misses: misses, missRounds: missRounds,
     pinPool: pinPool, pinRounds: pinRounds, inside: inside, pinNearest: pinNearest, pinDistance: pinDistance,
-    pinLanded: pinLanded, PIN_LANDED: PIN_LANDED,
+    pinLanded: pinLanded, PIN_LANDED: PIN_LANDED, pinView: pinView, PIN_ZOOM: PIN_ZOOM,
     pinPoints: pinPoints, pinSquare: pinSquare, pinShare: pinShare, PIN_FULL: PIN_FULL, PIN_ZERO: PIN_ZERO,
     thenPoints: thenPoints, thenSquare: thenSquare, thenRounds: thenRounds, thenShare: thenShare,
     THEN_FULL: THEN_FULL, THEN_ZERO: THEN_ZERO, THEN_MIN: THEN_MIN, THEN_MAX: THEN_MAX,
