@@ -868,6 +868,41 @@ ok("pickRounds: still works when no building is flagged",
     }
     eq("pinView: on the shipped campus, each centre lies in its window and the window in the campus", out, 0);
   }
+  // pinReveal: the locked map fits the tap and the answer. A 3000 x 1500 campus: the floor
+  // is pinView's 1000 x 500 window; the pad is 60 m; y is flipped (SVG y = 1500 - y).
+  {
+    const C = { w: 3000, h: 1500 }, sq = (x, y, s) => [x, y, x + s, y, x + s, y + s, x, y + s];
+    const r = (t, rings) => JSON.stringify(G.pinReveal(t, rings, C).map((v) => Math.round(v * 1e6) / 1e6));
+    eq("PIN_PAD is 60 m", G.PIN_PAD, 60);
+    eq("pinReveal: a skip (no tap) shows the whole campus", r(null, [sq(1000, 700, 50)]), "[0,0,3000,1500]");
+    eq("pinReveal: a near miss opens pinView's window, centred on tap + answer",
+       r([1100, 725], [sq(1000, 700, 50)]), "[550,525,1000,500]");
+    eq("pinReveal: a wide miss widens the window to tap..answer plus the pad each side",
+       r([2400, 725], [sq(1000, 700, 50)]), "[940,395,1520,760]");
+    eq("pinReveal: a tall miss widens by the campus aspect, not to the span alone",
+       r([1025, 1400], [sq(1000, 100, 50)]), "[0,40,2840,1420]");
+    eq("pinReveal: a tall but fitting miss keeps the campus aspect",
+       r([1025, 1000], [sq(1000, 300, 50)]), "[205,440,1640,820]");
+    eq("pinReveal: the landed-on building is held in view too",
+       r([1100, 725], [sq(1000, 700, 50), sq(1100, 700, 700)]), "[580,40,1640,820]");
+    eq("pinReveal: near the west edge it slides in, not out", r([30, 725], [sq(10, 700, 50)]), "[0,525,1000,500]");
+    eq("pinReveal: near the north edge it slides in", r([1100, 1480], [sq(1000, 1440, 50)]), "[550,0,1000,500]");
+    eq("pinReveal: a miss across the campus is the whole campus", r([2990, 10], [sq(0, 1400, 50)]), "[0,0,3000,1500]");
+    // On the shipped campus, for every pin-mode building and a tap 150 m east of its centre:
+    // the window holds the tap, the whole building, stays in the campus at its aspect.
+    let bad = 0, zoomed = 0;
+    const DC = DATA.campus;
+    for (const b of G.pinPool(DATA.buildings)) {
+      const c = G.centre(b), t = [Math.min(c[0] + 150, DC.w), c[1]];
+      const [x, y, w, h] = G.pinReveal(t, [b.p], DC), bb = G.bbox(b.p), H = DC.h;
+      const holds = (px, py) => px >= x - 1e-6 && px <= x + w + 1e-6 && H - py >= y - 1e-6 && H - py <= y + h + 1e-6;
+      if (!(holds(t[0], t[1]) && holds(bb.x0, bb.y0) && holds(bb.x1, bb.y1) && x >= 0 && y >= 0 &&
+            x + w <= DC.w + 1e-6 && y + h <= DC.h + 1e-6 && Math.abs(h / w - DC.h / DC.w) < 1e-9)) bad++;
+      if (w < DC.w) zoomed++;
+    }
+    eq("pinReveal: on the shipped campus, each 150 m miss's window holds tap and building", bad, 0);
+    eq("pinReveal: on the shipped campus, every 150 m miss is zoomed in", zoomed, G.pinPool(DATA.buildings).length);
+  }
   // On the shipped data: a tap at a real building's own centre, asked about another,
   // names that building; asked about itself, names nothing.
   {

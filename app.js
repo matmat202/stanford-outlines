@@ -346,10 +346,13 @@
         '" x2="' + near[0].toFixed(0) + '" y2="' + (H - near[1]).toFixed(0) + '"/>';
     }
     if (tap) extra += '<circle class="pin-dot" r="26" cx="' + tap[0].toFixed(0) + '" cy="' + (H - tap[1]).toFixed(0) + '"/>';
-    const vb = !answer && pinZoom ? pinZoom.map((v) => v.toFixed(1)).join(" ") : "0 0 " + DATA.campus.w + " " + H;
+    /* Placing: the tap's zoom, else the campus. Locked: fit the tap and the answer (game-logic.js pinReveal). */
+    const box = answer ? G.pinReveal(tap, [answer.p].concat(landed ? [landed.b.p] : []), DATA.campus) : pinZoom;
+    const zoomed = box && box[2] < DATA.campus.w;
+    const vb = zoomed ? box.map((v) => v.toFixed(1)).join(" ") : "0 0 " + DATA.campus.w + " " + H;
     $("pinMap").innerHTML =
       '<svg viewBox="' + vb + '" role="img" aria-label="Campus map: every mapped building' +
-      (!answer && pinZoom ? ", zoomed in around your pin" : "") +
+      (!answer && pinZoom ? ", zoomed in around your pin" : "") + (answer && zoomed ? ", zoomed to your pin and the answer" : "") +
       (answer ? ", with " + esc(answer.n) + " picked out" : "") + '"' + (answer ? ' class="pinned"' : "") +
       '><path class="mini-all" d="' + campusBase() + '"/>' + extra + "</svg>";
     if (!answer) $("pinMap").querySelector("svg").addEventListener("click", pinClick);

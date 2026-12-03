@@ -518,6 +518,7 @@
   const PIN_FULL = 25, PIN_ZERO = 500;
   const PIN_LANDED = 30;      /* m: a tap this close to a wall reads as "on" that building */
   const PIN_ZOOM = 3;         /* the first tap zooms the map in this many times */
+  const PIN_PAD = 60;         /* m: room around the tap and the answer in the locked reveal */
 
   /** Buildings worth asking for by name: notable (w=1) or big enough to find. */
   function pinPool(all) {
@@ -588,6 +589,30 @@
     const w = campus.w / PIN_ZOOM, h = campus.h / PIN_ZOOM;
     const x = Math.min(Math.max(tap[0] - w / 2, 0), campus.w - w);
     const y = Math.min(Math.max(campus.h - tap[1] - h / 2, 0), campus.h - h);
+    return [x, y, w, h];
+  }
+
+  /** The pin map once locked: the smallest window, at the campus's own aspect and never
+   *  closer than pinView's, that holds the tap and every ring given (the answer, and the
+   *  building a miss landed on) with PIN_PAD metres to spare, slid back inside the campus,
+   *  as a viewBox [x, y, w, h] (y down). The whole campus when that window would not be
+   *  smaller, or with no tap (a skip shows where the answer sits on campus). On the whole
+   *  campus a phone gives ~0.15 px a metre, so a 60 m miss drew a 9 px line: the reveal
+   *  showed the answer but not how near the player came. */
+  function pinReveal(tap, rings, campus) {
+    const full = [0, 0, campus.w, campus.h];
+    if (!tap) return full;
+    let x0 = tap[0], x1 = tap[0], y0 = tap[1], y1 = tap[1];
+    rings.forEach(function (p) {
+      const bb = bbox(p);
+      x0 = Math.min(x0, bb.x0); x1 = Math.max(x1, bb.x1);
+      y0 = Math.min(y0, bb.y0); y1 = Math.max(y1, bb.y1);
+    });
+    const a = campus.h / campus.w;
+    const w = Math.max(x1 - x0 + 2 * PIN_PAD, (y1 - y0 + 2 * PIN_PAD) / a, campus.w / PIN_ZOOM), h = w * a;
+    if (w >= campus.w) return full;
+    const x = Math.min(Math.max((x0 + x1) / 2 - w / 2, 0), campus.w - w);
+    const y = Math.min(Math.max(campus.h - (y0 + y1) / 2 - h / 2, 0), campus.h - h);
     return [x, y, w, h];
   }
 
@@ -663,7 +688,7 @@
     centre: centre, closeView: closeView, neighbours: neighbours, areas: areas, inArea: inArea, roundsFor: roundsFor,
     FIXED_KEY: FIXED_KEY, parseFixed: parseFixed, fix: fix, misses: misses, missRounds: missRounds,
     pinPool: pinPool, pinRounds: pinRounds, inside: inside, pinNearest: pinNearest, pinDistance: pinDistance,
-    pinLanded: pinLanded, PIN_LANDED: PIN_LANDED, pinView: pinView, PIN_ZOOM: PIN_ZOOM,
+    pinLanded: pinLanded, PIN_LANDED: PIN_LANDED, pinView: pinView, PIN_ZOOM: PIN_ZOOM, pinReveal: pinReveal, PIN_PAD: PIN_PAD,
     pinPoints: pinPoints, pinSquare: pinSquare, pinShare: pinShare, PIN_FULL: PIN_FULL, PIN_ZERO: PIN_ZERO,
     thenPoints: thenPoints, thenSquare: thenSquare, thenRounds: thenRounds, thenShare: thenShare,
     THEN_FULL: THEN_FULL, THEN_ZERO: THEN_ZERO, THEN_MIN: THEN_MIN, THEN_MAX: THEN_MAX,
