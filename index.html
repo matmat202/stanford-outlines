@@ -115,6 +115,8 @@ h1{font-size:24px;margin:4px 0 2px}h1 .red{color:var(--accent)}
 .pin-hint{color:var(--ink-2);font-size:12px;margin:6px 0 0}
 .recap .m{margin-left:auto;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .photo{display:block;width:100%;height:auto;max-height:52vh;object-fit:contain;border-radius:6px;background:var(--fill)}
+.stage.pano{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.stage.pano .photo{width:auto;max-width:none;max-height:none}
 .year{display:flex;align-items:center;gap:8px;margin:12px 0 0}
 .year input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
 .year output{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;min-width:62px;text-align:center}
@@ -186,7 +188,8 @@ footer a{color:var(--accent)}
       <span class="round" id="thenLabel">Round 1 of 10</span>
       <span class="tally" id="thenTally">0 points</span>
     </div>
-    <div class="stage"><img class="photo" id="thenImg" alt=""></div>
+    <div class="stage" id="thenStage"><img class="photo" id="thenImg" alt=""></div>
+    <p class="pin-hint" id="thenPanoHint" hidden>A wide photo: swipe sideways to see all of it.</p>
     <div id="thenActs">
       <div class="year">
         <button type="button" class="step" id="thenDown" aria-label="One year earlier">&minus;</button>

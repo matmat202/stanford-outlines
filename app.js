@@ -508,11 +508,27 @@
     $("thenOut").textContent = String(y);
   }
 
+  /* A panorama drawn at the stage's width is a strip too thin to date (game-logic.js
+     thenPano), so it is drawn THEN_PANO_H tall and the stage scrolls sideways. Rechecked
+     on every load, since each round swaps the src, and on resize, since a phone turned
+     sideways may have room for it. */
+  function fitThen() {
+    const img = $("thenImg"), st = $("thenStage"), cs = getComputedStyle(st);
+    const boxW = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const pano = img.complete && G.thenPano(img.naturalWidth, img.naturalHeight, boxW);
+    st.classList.toggle("pano", pano);
+    img.style.height = pano ? G.THEN_PANO_H + "px" : "";
+    $("thenPanoHint").hidden = !pano;
+  }
+
   function showThen() {
     const p = thenGame[thenAt];
     $("thenLabel").textContent = "Round " + (thenAt + 1) + " of " + thenGame.length;
     $("thenTally").textContent = thenTotal() + " points";
+    $("thenStage").classList.remove("pano"); $("thenImg").style.height = ""; $("thenPanoHint").hidden = true;
+    $("thenStage").scrollLeft = 0;
     $("thenImg").src = commonsImg(p.f, 960);
+    if ($("thenImg").complete) fitThen();   /* the same file twice running fires no load */
     $("thenImg").alt = "A photograph of Stanford; when was it taken?";
     $("thenVerdict").className = "verdict";
     $("thenVerdict").setAttribute("aria-hidden", "true");
@@ -632,6 +648,8 @@
     $("pinNext").addEventListener("click", nextPin);
     $("thenLock").addEventListener("click", lockThen);
     $("thenNext").addEventListener("click", nextThen);
+    $("thenImg").addEventListener("load", fitThen);
+    window.addEventListener("resize", () => { if (!$("then").hidden) fitThen(); });
     $("thenYear").addEventListener("input", () => setYear(Number($("thenYear").value)));
     $("thenDown").addEventListener("click", () => setYear(Number($("thenYear").value) - 1));
     $("thenUp").addEventListener("click", () => setYear(Number($("thenYear").value) + 1));

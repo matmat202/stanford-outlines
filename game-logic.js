@@ -665,6 +665,15 @@
     return out;
   }
 
+  /* A photo drawn at the stage's width comes out boxW*nh/nw px tall. Three of the
+     Commons photos are stadium panoramas, 5-6 times wider than tall, and at a 390 px
+     phone that is a 60 px strip nobody can date. Below THEN_PANO_MIN the page shows the
+     photo THEN_PANO_H tall instead and lets it be swiped sideways. */
+  const THEN_PANO_MIN = 120, THEN_PANO_H = 240;
+  function thenPano(nw, nh, boxW) {
+    return nw > 0 && nh > 0 && boxW > 0 && boxW * nh / nw < THEN_PANO_MIN;
+  }
+
   function thenShare(offs, label) {
     const pts = offs.reduce(function (s, o) { return s + (o >= 0 ? thenPoints(o, 0) : 0); }, 0);
     return "Stanford Outlines · then · " + label + " — " + pts + "/" + (offs.length * 100) + "\n" +
@@ -691,6 +700,7 @@
     pinLanded: pinLanded, PIN_LANDED: PIN_LANDED, pinView: pinView, PIN_ZOOM: PIN_ZOOM, pinReveal: pinReveal, PIN_PAD: PIN_PAD,
     pinPoints: pinPoints, pinSquare: pinSquare, pinShare: pinShare, PIN_FULL: PIN_FULL, PIN_ZERO: PIN_ZERO,
     thenPoints: thenPoints, thenSquare: thenSquare, thenRounds: thenRounds, thenShare: thenShare,
+    thenPano: thenPano, THEN_PANO_MIN: THEN_PANO_MIN, THEN_PANO_H: THEN_PANO_H,
     THEN_FULL: THEN_FULL, THEN_ZERO: THEN_ZERO, THEN_MIN: THEN_MIN, THEN_MAX: THEN_MAX,
     MIN_VERTS: 8, MAX_FILL: 0.92, MIN_AREA: 600,
   };

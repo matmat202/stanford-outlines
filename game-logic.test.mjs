@@ -773,6 +773,18 @@ ok("pickRounds: still works when no building is flagged",
   const sh = G.thenShare([0, 3, 12, 40], "Game #1");
   ok("thenShare: totals the points and draws one square per round",
      /— 246\/400\n/.test(sh) && sh.split("\n")[1] === "\u{1F7E9}\u{1F7E8}\u{1F7E7}\u{2B1C}", JSON.stringify(sh));
+  // thenPano: a stage 326 px wide (a 390 px phone). Sizes are the shipped Commons files'.
+  ok("thenPano: the 1926 Big Game panorama (3008x592, 64 px tall at a phone) is swiped", G.thenPano(3008, 592, 326));
+  ok("thenPano: the 1930 Memorial Stadium panorama (5.8:1) is swiped", G.thenPano(2163, 375, 326));
+  ok("thenPano: a 2:1 chapel photo (167 px tall) is left alone", !G.thenPano(2265, 1162, 326));
+  ok("thenPano: the same panorama stood on end is not wide", !G.thenPano(592, 3008, 326));
+  ok("thenPano: an ordinary 4:3 photo is left alone", !G.thenPano(800, 600, 326));
+  ok("thenPano: exactly THEN_PANO_MIN tall is readable, not swiped", !G.thenPano(1000, G.THEN_PANO_MIN, 1000));
+  ok("thenPano: one px under THEN_PANO_MIN is swiped", G.thenPano(1000, G.THEN_PANO_MIN - 1, 1000));
+  ok("thenPano: the same photo on a wide screen is tall enough", !G.thenPano(3008, 592, 640));
+  ok("thenPano: an image not loaded yet (0x0) is not a panorama", !G.thenPano(0, 0, 326));
+  ok("thenPano: a stage not laid out yet (0 px) is not a panorama", !G.thenPano(3008, 592, 0));
+  ok("thenPano: the swiped height is taller than the threshold it rescues", G.THEN_PANO_H > G.THEN_PANO_MIN);
 }
 
 /* ---- then: the baked photos ----------------------------------------------- */
@@ -786,6 +798,10 @@ ok("pickRounds: still works when no building is flagged",
   ok("then data: every year is on the slider", T.every((p) => p.y >= G.THEN_MIN && p.y <= G.THEN_MAX));
   ok("then data: every photo has a file, a year and a licence", T.every((p) => p.f && p.y && p.l));
   ok("then data: no file twice", new Set(T.map((p) => p.f)).size === T.length);
+  // A credit is shown as the photographer's name. A harvested interwiki prefix ("en:The
+  // Stanford Daily") or a pasted profile URL is markup the reader should never see.
+  const rawCredit = T.filter((p) => /(^|\s)[a-z]{2,3}:(?!\/\/)\S|https?:\/\/|www\./.test(p.c || ""));
+  eq("then data: no credit carries an interwiki prefix or a URL", rawCredit.map((p) => p.c).join(" | "), "");
   let short = 0;
   for (let s = 0; s < 200; s++) if (G.thenRounds(T, s, 10).length !== 10) short++;
   eq("then data: 200 seeds all make a full ten under the two-per-decade rule", short, 0);
