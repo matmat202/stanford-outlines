@@ -779,11 +779,33 @@ ok("pickRounds: still works when no building is flagged",
   ok("thenPano: a 2:1 chapel photo (167 px tall) is left alone", !G.thenPano(2265, 1162, 326));
   ok("thenPano: the same panorama stood on end is not wide", !G.thenPano(592, 3008, 326));
   ok("thenPano: an ordinary 4:3 photo is left alone", !G.thenPano(800, 600, 326));
-  ok("thenPano: exactly THEN_PANO_MIN tall is readable, not swiped", !G.thenPano(1000, G.THEN_PANO_MIN, 1000));
-  ok("thenPano: one px under THEN_PANO_MIN is swiped", G.thenPano(1000, G.THEN_PANO_MIN - 1, 1000));
+  // The threshold, in LITERALS. Written as G.THEN_PANO_MIN these two moved with the
+  // constant they were testing -- at 121 the inputs became 121 and 120 and both still
+  // passed -- so `120 -> 121` survived mutation on 2026-12-05 with a boundary check
+  // apparently sitting right on it. A test may not take its subject's word for the
+  // number it is checking.
+  ok("thenPano: exactly 120 px tall is readable, not swiped", !G.thenPano(1000, 120, 1000));
+  ok("thenPano: one px under 120 is swiped", G.thenPano(1000, 119, 1000));
+  ok("thenPano: the threshold is 120 px", G.THEN_PANO_MIN === 120);
+  ok("thenPano: the swiped height is 240 px", G.THEN_PANO_H === 240);
   ok("thenPano: the same photo on a wide screen is tall enough", !G.thenPano(3008, 592, 640));
   ok("thenPano: an image not loaded yet (0x0) is not a panorama", !G.thenPano(0, 0, 326));
+  // 0x0 alone leaves the `nh > 0` guard with no witness: the `nw > 0` guard rejects it
+  // first, so `nh >= 0` survived. A half-loaded image reporting a width and no height is
+  // the case that separates them, and without the guard it reads as 0 px tall -- under
+  // the threshold, so the page would swipe a photo it cannot draw.
+  ok("thenPano: a width but no height yet is not a panorama", !G.thenPano(600, 0, 326));
   ok("thenPano: a stage not laid out yet (0 px) is not a panorama", !G.thenPano(3008, 592, 0));
+  // The guards reject non-positive, not small: every `> 0` of the three also survived as
+  // `> 1`, because nothing passed a 1. Degenerate sizes, asserted as contract rather than
+  // as anything a browser is expected to report.
+  ok("thenPano: a 1x1 image on a 100 px stage is still measured", G.thenPano(1, 1, 100));
+  ok("thenPano: a 1 px stage is still measured", G.thenPano(3008, 592, 1));
+  // -0 passes `>= 0` and fails `> 0`, and boxW*nh/-0 is -Infinity, which is under any
+  // threshold. It is the ONLY input separating `nw > 0` from `nw >= 0` (at a plain 0 the
+  // quotient is +Infinity and both say no), and no browser reports it. Asserted anyway,
+  // because one line is cheaper than a licence that has to be re-read to be believed.
+  ok("thenPano: a negative-zero width is not a panorama", !G.thenPano(-0, 592, 326));
   ok("thenPano: the swiped height is taller than the threshold it rescues", G.THEN_PANO_H > G.THEN_PANO_MIN);
 }
 
