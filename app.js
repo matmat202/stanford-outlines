@@ -484,6 +484,7 @@
 
   let THEN = null, thenGame = [], thenAt = 0, thenOffs = [], thenLabelText = "";
 
+  const THEN_PANO_W = 2400;
   const commonsImg = (f, w) => "https://commons.wikimedia.org/wiki/Special:FilePath/" +
     encodeURIComponent(f) + "?width=" + w;
   const commonsPage = (f) => "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(f.replace(/ /g, "_"));
@@ -519,6 +520,10 @@
     st.classList.toggle("pano", pano);
     img.style.height = pano ? G.THEN_PANO_H + "px" : "";
     $("thenPanoHint").hidden = !pano;
+    /* Drawn 240 px tall, a 960 px fetch of a 5:1 panorama is stretched to ~1400 px and
+       soft. Ask Commons for more once; past the original's width it serves the original.
+       The new src fires load again, finds 2400, and stops. */
+    if (pano && /[?&]width=960$/.test(img.src)) img.src = img.src.replace(/width=960$/, "width=" + THEN_PANO_W);
   }
 
   function showThen() {
