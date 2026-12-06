@@ -579,7 +579,9 @@
       '<ul class="recap">' + thenGame.map((p, i) => {
         const ok = G.thenPoints(thenOffs[i], 0) >= 50;
         return '<li><span class="mark ' + (ok ? "ok" : "no") + '" aria-hidden="true">' + (ok ? "✓" : "✗") +
-          "</span><span>" + p.y + " · " + esc(p.t || p.f) + '</span><span class="m">' +
+          '</span><a class="pthumb" href="' + commonsPage(p.f) + '" aria-hidden="true" tabindex="-1"><img src="' +
+          commonsImg(p.f, 120) + '" alt="" loading="lazy" decoding="async"></a><span>' + p.y + ' · <a href="' +
+          commonsPage(p.f) + '">' + esc(p.t || p.f) + '</a></span><span class="m">' +
           (thenOffs[i] === 0 ? "exact" : thenOffs[i] + " yr off") + "</span></li>";
       }).join("") +
       '</ul><div class="actions"><button type="button" class="go" id="copy">Copy result</button>' +
