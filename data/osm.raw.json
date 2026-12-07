@@ -2,7 +2,7 @@
   "version": 0.6,
   "generator": "Overpass API 0.7.62.11 87bfad18",
   "osm3s": {
-    "timestamp_osm_base": "2026-10-26T09:13:07Z",
+    "timestamp_osm_base": "2026-12-07T20:19:21Z",
     "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
   },
   "elements": [
@@ -1036,31 +1036,33 @@
   "type": "way",
   "id": 109151789,
   "bounds": {
-    "minlat": 37.4317165,
-    "minlon": -122.1769600,
-    "maxlat": 37.4323766,
-    "maxlon": -122.1759696
+    "minlat": 37.4317323,
+    "minlon": -122.1769614,
+    "maxlat": 37.4323687,
+    "maxlon": -122.1759981
   },
   "geometry": [
-    { "lat": 37.4322718, "lon": -122.1768034 },
-    { "lat": 37.4322069, "lon": -122.1764866 },
-    { "lat": 37.4321630, "lon": -122.1765008 },
-    { "lat": 37.4321394, "lon": -122.1763858 },
-    { "lat": 37.4323766, "lon": -122.1763087 },
-    { "lat": 37.4323071, "lon": -122.1759696 },
-    { "lat": 37.4318097, "lon": -122.1761312 },
-    { "lat": 37.4318943, "lon": -122.1765439 },
-    { "lat": 37.4317165, "lon": -122.1766017 },
-    { "lat": 37.4317900, "lon": -122.1769600 },
-    { "lat": 37.4320689, "lon": -122.1768691 },
-    { "lat": 37.4322718, "lon": -122.1768034 }
+    { "lat": 37.4322731, "lon": -122.1768044 },
+    { "lat": 37.4322028, "lon": -122.1764693 },
+    { "lat": 37.4321506, "lon": -122.1764867 },
+    { "lat": 37.4321318, "lon": -122.1763968 },
+    { "lat": 37.4323687, "lon": -122.1763181 },
+    { "lat": 37.4323016, "lon": -122.1759981 },
+    { "lat": 37.4318310, "lon": -122.1761547 },
+    { "lat": 37.4319182, "lon": -122.1765707 },
+    { "lat": 37.4317323, "lon": -122.1766326 },
+    { "lat": 37.4318013, "lon": -122.1769614 },
+    { "lat": 37.4320695, "lon": -122.1768721 },
+    { "lat": 37.4322731, "lon": -122.1768044 }
   ],
   "tags": {
     "addr:housename": "Beckman Center",
     "addr:housenumber": "279",
     "addr:postcode": "94305",
+    "addr:state": "CA",
     "addr:street": "Campus Drive West",
     "building": "school",
+    "building:levels": "4",
     "name": "Beckman Center for Molecular and Genetic Medicine",
     "short_name": "Beckman Center",
     "wikidata": "Q22095330",
@@ -1147,18 +1149,18 @@
   "type": "way",
   "id": 116855068,
   "bounds": {
-    "minlat": 37.4314513,
-    "minlon": -122.1761643,
-    "maxlat": 37.4321932,
-    "maxlon": -122.1755059
+    "minlat": 37.4314614,
+    "minlon": -122.1761215,
+    "maxlat": 37.4322014,
+    "maxlon": -122.1754699
   },
   "geometry": [
-    { "lat": 37.4321932, "lon": -122.1759383 },
-    { "lat": 37.4315466, "lon": -122.1761643 },
-    { "lat": 37.4314513, "lon": -122.1757319 },
-    { "lat": 37.4316857, "lon": -122.1756499 },
-    { "lat": 37.4320979, "lon": -122.1755059 },
-    { "lat": 37.4321932, "lon": -122.1759383 }
+    { "lat": 37.4322014, "lon": -122.1758981 },
+    { "lat": 37.4315547, "lon": -122.1761215 },
+    { "lat": 37.4314614, "lon": -122.1756931 },
+    { "lat": 37.4316938, "lon": -122.1756129 },
+    { "lat": 37.4321082, "lon": -122.1754699 },
+    { "lat": 37.4322014, "lon": -122.1758981 }
   ],
   "tags": {
     "addr:housename": "Li Ka Shing Center",
@@ -2159,9 +2161,14 @@
     { "lat": 37.4219903, "lon": -122.1616471 }
   ],
   "tags": {
+    "addr:city": "Stanford",
+    "addr:housenumber": "702",
+    "addr:postcode": "94305",
+    "addr:state": "CA",
+    "addr:street": "Bowdoin Street",
     "building": "detached",
     "building:levels": "1",
-    "name": "Delta Delta Delta",
+    "name": "Alpha Phi",
     "roof:levels": "1"
   }
 },
@@ -2219,9 +2226,14 @@
     { "lat": 37.4214207, "lon": -122.1620099 }
   ],
   "tags": {
-    "building": "Zap_House",
+    "addr:city": "Stanford",
+    "addr:housenumber": "710",
+    "addr:postcode": "94305",
+    "addr:state": "CA",
+    "addr:street": "Bowdoin Street",
+    "building": "kappa_house",
     "building:levels": "2",
-    "name": "ZAP"
+    "name": "Kappa Kappa Gamma"
   }
 },
 {

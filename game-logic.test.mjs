@@ -179,16 +179,23 @@ ok("pickRounds: refuses a pool it cannot fill",
  * unguarded: change the FNV offset, the Fisher-Yates bound, the `30` nearest-by-area
  * slice or the 4 landmarks, and these tests stay green while every past day re-deals.
  *
- * That is not a cosmetic change. A stored day is matched back by building NAME
- * (`resume()` compares entry.n[i] to rounds[i].answer.n), so a re-deal silently discards
- * the player's completed day, breaks every `?day=` replay and invalidates the streak in
- * `stats()`. These two days have been served to the public — the site went live
- * 2026-10-26 — and `game-logic.js`, `app.js` and `data/buildings.json` were verified
- * byte-identical to https://matmat202.github.io/stanford-outlines/ when these were taken.
+ * A stored day is matched back by building NAME (`resume()` compares entry.n[i] to
+ * rounds[i].answer.n), so a re-deal of TODAY restarts a half-played game. (A finished
+ * day stays finished — openDaily() renders it from the entry — and stats() reads only
+ * entries, so past scores and streaks survive; checked 2026-12-07, there is no ?day=
+ * replay.) A `?seed=N` link shared before a re-deal deals a different game after it.
  *
- * A future session changing the dealing on purpose must re-pin these from the LIVE site,
- * never from the edited local file, and must accept that days already played are lost.
+ * Each pin is checked against the data that served it. 10-26 and 10-27 dealt from
+ * data/served-2026-10-26.json, byte-identical to the live buildings.json until the
+ * 2026-12-07 refetch; the refetch re-deals every day from then on, which is the price
+ * of correct names (702 Bowdoin is Alpha Phi now) and is paid once: build.py orders by
+ * way id since, so a later rename re-deals nothing. 12-07 pins the first new deal,
+ * verified on the live site after that publish.
+ *
+ * A future session changing the dealing on purpose must re-pin from the LIVE site,
+ * never from the edited local file.
  */
+const SERVED_2610 = require("./data/served-2026-10-26.json").buildings;
 const SERVED = {
   "2026-10-26": {
     answers: ["Stanford Cancer Center", "East Wing", "Meier Hall", "Jack McDonald Hall",
@@ -207,9 +214,20 @@ const SERVED = {
     round0: ["Computing & Data Science", "East Wing", "Stanford ChEM-H Building",
       "Branner Hall"],
   },
+  "2026-12-07": {
+    data: B,
+    answers: ["Palo Alto Fire Station 6", "Beckman Center for Molecular and Genetic Medicine",
+      "HEPL South", "Sequoia Hall", "Ford Center For Sports & Recreation",
+      "Lucile Packard Children's Hospital Main", "Studio 3",
+      "Stanford Center for Research and Development in Education", "Carnegie Foundation",
+      "Lucile Packard Children's Hospital West"],
+    correct: [2, 1, 2, 0, 2, 0, 0, 1, 2, 1],
+    round0: ["Arrillaga Family Dining Commons", "Burnham Pavilion", "Palo Alto Fire Station 6",
+      "Hastorf"],
+  },
 };
 for (const [day, want] of Object.entries(SERVED)) {
-  const got = G.pickRounds(B, G.seedFor(day), 10);
+  const got = G.pickRounds(want.data || SERVED_2610, G.seedFor(day), 10);
   ok(`served ${day}: the ten buildings are the ones that were played`,
      JSON.stringify(got.map((r) => r.answer.n)) === JSON.stringify(want.answers),
      JSON.stringify(got.map((r) => r.answer.n)));
@@ -223,6 +241,9 @@ for (const [day, want] of Object.entries(SERVED)) {
      JSON.stringify(got[0].choices) === JSON.stringify(want.round0),
      JSON.stringify(got[0].choices));
 }
+
+ok("data: buildings are in OSM way-id order, so a rename re-deals no day (build.py)",
+   B.every((b, i) => i === 0 || B[i - 1].o < b.o));
 
 /* ---- scoring and sharing -------------------------------------------------- */
 const allRight = R.map((r) => r.correct);
