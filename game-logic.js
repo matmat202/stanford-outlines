@@ -569,7 +569,9 @@
 
   /** Which other building a missed tap landed on, so a miss teaches the map: the named
    *  building whose walls are nearest the tap, if within PIN_LANDED metres (0 inside it);
-   *  null for a tap on the answer itself or out on open ground. Ties keep the earlier. */
+   *  null for a tap on the answer itself or out on open ground. Ties keep the earlier.
+   *  Only a building strictly nearer than the answer is named: a pin 5 m off the answer
+   *  is by the answer, not "by" a building 20 m the other way. */
   function pinLanded(pt, all, answer) {
     if (inside(pt, answer.p)) return null;
     let best = null;
@@ -578,7 +580,7 @@
       const m = pinDistance(pt, b);
       if (m <= PIN_LANDED && (!best || m < best.m)) best = { b: b, m: m };
     });
-    return best;
+    return best && best.m < pinDistance(pt, answer) ? best : null;
   }
 
   /** The pin map after its first tap: a window 1/PIN_ZOOM of the campus each way, centred

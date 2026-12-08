@@ -897,12 +897,18 @@ ok("pickRounds: still works when no building is flagged",
   const land = (pt) => { const r = G.pinLanded(pt, row, Ans); return r && [r.b.n, Math.round(r.m * 1e6) / 1e6]; };
   ok("pinLanded: a tap inside another building is on it, 0 m", JSON.stringify(land([20, 10])) === '["West",0]', JSON.stringify(land([20, 10])));
   ok("pinLanded: a tap inside the answer names nothing", land([110, 10]) === null, JSON.stringify(land([110, 10])));
-  ok("pinLanded: 30 m off a wall still counts (the bound is inclusive)", JSON.stringify(land([70, 10])) === '["West",30]', JSON.stringify(land([70, 10])));
-  ok("pinLanded: 31 m off every other wall is open ground", land([71, 10]) === null, JSON.stringify(land([71, 10])));
+  ok("pinLanded: 30 m off a wall still counts (the bound is inclusive)", JSON.stringify(land([10, 50])) === '["West",30]', JSON.stringify(land([10, 50])));
+  ok("pinLanded: 31 m off every other wall is open ground", land([10, 51]) === null, JSON.stringify(land([10, 51])));
   ok("pinLanded: nearer to East than to the answer still names East, not the answer",
      JSON.stringify(land([150, 10])) === '["East",10]', JSON.stringify(land([150, 10])));
   ok("pinLanded: between two, the nearer wins (West 20 m vs answer-side East 140 m)",
      JSON.stringify(land([60, 30])) === '["West",' + Math.round(Math.hypot(20, 10) * 1e6) / 1e6 + ']', JSON.stringify(land([60, 30])));
+  ok("pinLanded: nearer the answer (10 m) than East (30 m) names nothing, though East is within 30 m",
+     land([130, 10]) === null, JSON.stringify(land([130, 10])));
+  ok("pinLanded: equidistant (answer 20 m, East 20 m) names nothing: the answer wins a tie",
+     land([140, 10]) === null, JSON.stringify(land([140, 10])));
+  ok("pinLanded: 1 m nearer East than the answer names East",
+     JSON.stringify(land([140.5, 10])) === '["East",19.5]', JSON.stringify(land([140.5, 10])));
   ok("pinLanded: a building sharing the answer's name is never named as a different one",
      land([310, 10]) === null, JSON.stringify(land([310, 10])));
   eq("pinLanded: PIN_LANDED is 30 m", G.PIN_LANDED, 30);
