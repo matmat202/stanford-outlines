@@ -507,13 +507,18 @@ ok("pickRounds: still works when no building is flagged",
   eq("neighbours: none outside the window", G.neighbours(me, all, v, 1000, 9).map((o) => o.n).join(), "West,North,East");
   eq("neighbours: distance rounded to 10 m", G.neighbours(me, [me, sq("A", 534, 500)], v, 1000).map((o) => o.m).join(), "30");
   const H = DATA.campus.h, play = B.filter((x) => x.q === 1);
-  let three = 0, bad = [];
+  let three = 0, bad = [], cut = [];
   for (const b of play) {
-    const w = G.closeView(b, H, 260), n = G.neighbours(b, B, w, H, 3);
+    const cu = G.closeUp(b, B, H, 260, 3), w = cu.view, n = cu.near, r = w.pin, q = w.barBox;
     if (n.length === 3) three++;
     for (const o of n) if (o.n === b.n || !(o.x > w.x && o.x < w.x + w.s && o.y > w.y && o.y < w.y + w.s)) bad.push(b.n + ">" + o.n);
+    // What the page draws: every circle wholly in the window, none on the scale bar, and
+    // none more than a pin radius from the centre it names.
+    for (const o of n) if (o.px - r < w.x - 1e-9 || o.px + r > w.x + w.s + 1e-9 || o.py - r < w.y - 1e-9 || o.py + r > w.y + w.s + 1e-9 ||
+      (o.px + r > q.x0 && o.px - r < q.x1 && o.py + r > q.y0 && o.py - r < q.y1) || Math.hypot(o.px - o.x, o.py - o.y) > r * Math.SQRT2 + 1e-9) cut.push(b.n + ">" + o.n);
   }
   eq("neighbours: every listed one is a different building inside the window", bad.length, 0);
+  eq("close pin: on every reveal, no pin is cut by the edge or covers the scale bar", cut.join(", "), "");
   ok("neighbours: nearly every reveal names three", three >= play.length - 15, `${three}/${play.length}`);
   const lathrop = B.find((x) => x.n === "Lathrop Library");
   eq("neighbours: Lathrop Library's nearest is Memorial Hall (OSM, beside it on Memorial Way)",
@@ -537,8 +542,26 @@ ok("pickRounds: still works when no building is flagged",
   const inside = [me, sq("WestIn", 371, 500), sq("EastIn", 629, 500),
     sq("SouthIn", 500, 629), sq("NorthIn", 500, 371)];
   eq("neighbours: one metre inside each edge is in the window",
-     G.neighbours(me, inside, v, 1000, 9).map((o) => o.n).sort().join(),
+     G.neighbours(me, inside, Object.assign({}, v, { barBox: null }), 1000, 9).map((o) => o.n).sort().join(),
      "EastIn,NorthIn,SouthIn,WestIn");
+  // A pin is a circle, so one on a centre 1 m inside an edge would be cut in half. It is
+  // drawn pulled in to one radius from that edge, along that axis only, and the distance
+  // the list prints is still the building's own.
+  const nIn = G.neighbours(me, inside, Object.assign({}, v, { barBox: null }), 1000, 9), at = (n) => nIn.find((o) => o.n === n);
+  eq("close pin: one 1 m inside the west edge is drawn a pin radius in", [at("WestIn").px.toFixed(2), at("WestIn").py].join(), [(370 + 260 / 22).toFixed(2), 500].join());
+  eq("close pin: ... the north one, in flipped y", [at("SouthIn").px, at("SouthIn").py.toFixed(2)].join(), [500, (370 + 260 / 22).toFixed(2)].join());
+  eq("close pin: ... the east and south ones from the far edges",
+     [at("EastIn").px.toFixed(2), at("NorthIn").py.toFixed(2)].join(), [(630 - 260 / 22).toFixed(2), (630 - 260 / 22).toFixed(2)].join());
+  eq("close pin: the centre itself is unmoved", [at("WestIn").x, at("WestIn").m].join(), "371,130");
+  // The scale bar sits bottom-left. A pin there would cover it, so that neighbour is not
+  // numbered; closeUp moves the bar to bottom-right when that keeps one more name.
+  const corner = [me, sq("UnderBar", 400, 1000 - 615), sq("A", 480, 500), sq("B", 520, 500)];
+  eq("close pin: a pin on the bottom-left scale bar is not drawn",
+     G.neighbours(me, corner, v, 1000, 3).map((o) => o.n).sort().join(), "A,B");
+  const cu = G.closeUp(me, corner, 1000, 260, 3);
+  eq("close pin: closeUp moves the bar right to keep it", cu.near.map((o) => o.n).sort().join(), "A,B,UnderBar");
+  ok("close pin: ... and the bar it moved is in the bottom-right", cu.view.barBox.x0 > v.x + v.s / 2 && cu.view.barBox.x1 <= v.x + v.s, JSON.stringify(cu.view.barBox));
+  eq("close pin: with nothing under it the bar stays bottom-left", G.closeUp(me, [me, sq("A", 480, 500)], 1000, 260, 3).view.barBox.x0, v.barBox.x0);
   // Two shapes under one name, exactly equidistant: the dedup keeps the first the caller
   // gave. Nothing above picks between them -- the tie-break compares names, and these are
   // the same name -- so this pins which one the list shows, in both input orders.

@@ -121,9 +121,8 @@
       one += (i ? "L" : "M") + b.p[i].toFixed(0) + " " + (DATA.campus.h - b.p[i + 1]).toFixed(0);
     }
     /* The close-up reuses the campus paths under a cropped viewBox: SVG clips the rest. */
-    const v = G.closeView(b, DATA.campus.h, 260);
-    const near = G.neighbours(b, DATA.buildings, v, DATA.campus.h, 3);
-    const bx = v.x + v.s * 0.06, by = v.y + v.s * 0.94, bw = v.bar;
+    const cu = G.closeUp(b, DATA.buildings, DATA.campus.h, 260, 3), v = cu.view, near = cu.near;
+    const bx = v.barBox.x0, by = v.y + v.s * 0.94, bw = v.bar;
     $("close").innerHTML =
       '<svg viewBox="' + [v.x, v.y, v.s, v.s].map((n) => n.toFixed(0)).join(" ") +
       '" role="img" aria-label="Close up: this building and its neighbours, ' + bw + ' metre scale bar">' +
@@ -131,8 +130,8 @@
       '<g class="close-scale" style="stroke-width:' + (v.s / 160).toFixed(1) + ';font-size:' + (v.s / 14).toFixed(0) + 'px">' +
       '<line x1="' + bx.toFixed(0) + '" y1="' + by.toFixed(0) + '" x2="' + (bx + bw).toFixed(0) + '" y2="' + by.toFixed(0) + '"/>' +
       '<text x="' + (bx + bw + v.s * 0.02).toFixed(0) + '" y="' + (by + v.s * 0.02).toFixed(0) + '">' + bw + ' m</text></g>' +
-      near.map((o, i) => '<g class="close-pin" style="font-size:' + (v.s / 13).toFixed(0) + 'px"><circle cx="' + o.x.toFixed(0) +
-        '" cy="' + o.y.toFixed(0) + '" r="' + (v.s / 22).toFixed(0) + '"/><text x="' + o.x.toFixed(0) + '" y="' + o.y.toFixed(0) +
+      near.map((o, i) => '<g class="close-pin" style="font-size:' + (v.s / 13).toFixed(0) + 'px"><circle cx="' + o.px.toFixed(0) +
+        '" cy="' + o.py.toFixed(0) + '" r="' + v.pin.toFixed(0) + '"/><text x="' + o.px.toFixed(0) + '" y="' + o.py.toFixed(0) +
         '" dy="0.35em">' + (i + 1) + "</text></g>").join("") + "</svg>";
     /* Numbered on the close-up and named here, so the grey shapes around it are places. */
     $("near").innerHTML = near.map((o, i) => '<li><span class="key" aria-hidden="true">' + (i + 1) + "</span>" +

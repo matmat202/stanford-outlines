@@ -393,7 +393,11 @@
     const bb = bbox(b.p);
     const s = Math.max(minSpan || 260, 3 * Math.max(bb.w, bb.h));
     const cx = (bb.x0 + bb.x1) / 2, cy = campusH - (bb.y0 + bb.y1) / 2;
-    return { x: cx - s / 2, y: cy - s / 2, s: s, bar: scaleBar(1, s).metres };
+    const x = cx - s / 2, y = cy - s / 2, bar = scaleBar(1, s).metres;
+    /* What the page draws over the map, in the same units, so neighbours() can keep a
+       numbered pin off both: pin is a pin's radius, barBox the scale bar and its label. */
+    return { x: x, y: y, s: s, bar: bar, pin: s / 22,
+             barBox: { x0: x + s * 0.06, x1: x + s * 0.08 + bar + s * 0.2, y0: y + s * 0.88, y1: y + s * 0.97 } };
   }
 
   /** The named buildings the close-up shows besides the answer, nearest first, at most k.
@@ -401,7 +405,11 @@
    *  of Green Library" is how a building is actually recognised. Only buildings whose centre
    *  sits inside the window count (the page numbers them on it), bare building numbers
    *  ("288") are left out because they name nothing a player knows, and the distance is
-   *  centre to centre, rounded to 10 m. */
+   *  centre to centre, rounded to 10 m. The pin goes at (px, py): the centre, pulled in by at
+   *  most one pin radius so the whole circle shows, and a pin that would cover the scale bar
+   *  is not drawn. Measured over the 146 playable reveals before this rule: 17 pins were cut
+   *  by the window edge and 16 sat on the scale bar, about one reveal in five. Dropping the
+   *  edge ones instead of pulling them in cost 12 reveals their third name. */
   function neighbours(b, all, view, campusH, k) {
     k = k || 3;
     const c = centre(b), seen = {};
@@ -411,10 +419,28 @@
       return { b: o, x: p[0], y: y, d: Math.hypot(p[0] - c[0], p[1] - c[1]) };
     }).filter(function (o) {
       if (seen[o.b.n] || /^[\d\s-]+$/.test(o.b.n)) return false;
-      return o.x > view.x && o.x < view.x + view.s && o.y > view.y && o.y < view.y + view.s;
+      if (!(o.x > view.x && o.x < view.x + view.s && o.y > view.y && o.y < view.y + view.s)) return false;
+      const r = Math.min(view.pin || 0, view.s / 2), q = view.barBox;
+      o.px = Math.min(Math.max(o.x, view.x + r), view.x + view.s - r);
+      o.py = Math.min(Math.max(o.y, view.y + r), view.y + view.s - r);
+      return !(q && o.px + r > q.x0 && o.px - r < q.x1 && o.py + r > q.y0 && o.py - r < q.y1);
     }).sort(function (a, z) { return a.d - z.d || (a.b.n < z.b.n ? -1 : 1); })
       .filter(function (o) { return seen[o.b.n] ? false : (seen[o.b.n] = 1); })
-      .slice(0, k).map(function (o) { return { n: o.b.n, x: o.x, y: o.y, m: Math.round(o.d / 10) * 10 }; });
+      .slice(0, k).map(function (o) { return { n: o.b.n, x: o.x, y: o.y, px: o.px, py: o.py, m: Math.round(o.d / 10) * 10 }; });
+  }
+
+  /** The close-up as drawn: the window, its numbered neighbours, and which bottom corner the
+   *  scale bar takes. The bar goes bottom-left unless a pin there would cost a neighbour that
+   *  bottom-right keeps (measured: 129 of 146 reveals named three with the bar fixed left,
+   *  133 with this choice, 134 with no bar at all). */
+  function closeUp(b, all, campusH, minSpan, k) {
+    k = k || 3;
+    const v = closeView(b, campusH, minSpan), q = v.barBox, w = q.x1 - q.x0;
+    const near = neighbours(b, all, v, campusH, k);
+    if (near.length >= k) return { view: v, near: near };
+    const r = Object.assign({}, v, { barBox: { x0: v.x + v.s * 0.94 - w, x1: v.x + v.s * 0.94, y0: q.y0, y1: q.y1 } });
+    const nearR = neighbours(b, all, r, campusH, k);
+    return nearR.length > near.length ? { view: r, near: nearR } : { view: v, near: near };
   }
 
   /** Split campus into k areas by where its playable buildings cluster (k-means on
@@ -696,7 +722,7 @@
     shuffled: shuffled, pickRounds: pickRounds, score: score, shareText: shareText, shareEntry: shareEntry,
     KEY: KEY, entryFor: entryFor, complete: complete, rightCount: rightCount,
     parseHistory: parseHistory, record: record, resume: resume, prevDay: prevDay, stats: stats,
-    centre: centre, closeView: closeView, neighbours: neighbours, areas: areas, inArea: inArea, roundsFor: roundsFor,
+    centre: centre, closeView: closeView, closeUp: closeUp, neighbours: neighbours, areas: areas, inArea: inArea, roundsFor: roundsFor,
     FIXED_KEY: FIXED_KEY, parseFixed: parseFixed, fix: fix, misses: misses, missRounds: missRounds,
     pinPool: pinPool, pinRounds: pinRounds, inside: inside, pinNearest: pinNearest, pinDistance: pinDistance,
     pinLanded: pinLanded, PIN_LANDED: PIN_LANDED, pinView: pinView, PIN_ZOOM: PIN_ZOOM, pinReveal: pinReveal, PIN_PAD: PIN_PAD,
