@@ -264,6 +264,20 @@ eq("family: the four EVGR blocks are one family",
 ok("family: unrelated halls are not", G.family("Memorial Hall") !== G.family("Maples Pavilion"));
 ok("family: a shared last word is not a family",
    G.family("Bing Wing") !== G.family("East Wing"));
+/* Every check above compares two names, and a comparison cannot see a change that hits
+   both sides the same way: dropping the `+` off the pattern's leading [\s,] chops the last
+   letter off EVERY name, and all four still agree and disagree exactly as before. So the
+   stripped form itself has to be pinned, for a name with nothing to strip and for one
+   whose whole "Bldg A" tail goes. (2026-12-11: both mutants survived until these landed.) */
+eq("family: a name with no index keeps all of itself", G.family("Memorial Hall"), "memorial hall");
+eq("family: the Bldg tail goes whole, dot or no dot",
+   [G.family("Escondido Village, EVGR Bldg A"), G.family("Escondido Village, EVGR Bldg. A")].join("|"),
+   "escondido village, evgr|escondido village, evgr");
+/* The index is what gets stripped, so there has to BE one: a trailing comma or a bare
+   "Bldg" is not an index, and a pattern whose digits went optional would eat both. */
+eq("family: a trailing comma is not an index", G.family("Stern Hall,"), "stern hall,");
+eq("family: a Bldg with no letter after it is not an index",
+   G.family("Escondido Village, EVGR Bldg"), "escondido village, evgr bldg");
 /* A positive control, because the obvious version of this check is vacuous: over the
    real data the Studio buildings are not each other's nearest by area, so the filter
    can be deleted and the assertion still passes. This pool is built so that WITHOUT the
@@ -412,6 +426,10 @@ ok("pickRounds: still works when no building is flagged",
     eq("history: junk reads as empty: " + junk, Object.keys(G.parseHistory(junk).days).length, 0);
   eq("history: a one-round day is kept, not discarded as malformed",
      Object.keys(G.parseHistory(JSON.stringify({ days: { "2026-10-26": one } })).days).length, 1);
+  /* The day key is matched whole. Unanchored, "note 2026-10-26" or "2026-10-26 (draft)"
+     would load as a day and the page would restore a game for a date that is not a date. */
+  eq("history: a key that only contains a date is not a day",
+     Object.keys(G.parseHistory(JSON.stringify({ days: { "note 2026-10-26": one, "2026-10-26 (draft)": one } })).days).join(), "");
 
   // --- resume(): the first round is part of the comparison, and so is a gap at 0
   eq("resume: no stored entry at all is null, not a throw", G.resume(null, R10), null);
@@ -485,6 +503,15 @@ ok("pickRounds: still works when no building is flagged",
   eq("closeView: minSpan defaults to 260 when the caller omits it",
      G.closeView({ p: [0, 0, 10, 0, 10, 10, 0, 10] }, 100).s, 260);
   eq("closeView: a small building still gets the minimum window", small.s, 260);
+  /* The scale bar's box is the only thing keeping a numbered pin off the bar, and nothing
+     pinned its geometry: every term of x1 could flip sign and the suite stayed green,
+     because neighbours() only ever asked "is this inside it". Hand-computed for this
+     window (x -125, s 260, bar 50): 6% in from the left, out to 8% + the bar + 20% for
+     its label, across the band from 88% to 97% down. */
+  eq("closeView: the scale bar's box is where the page draws the bar",
+     [small.barBox.x0, small.barBox.x1, small.barBox.y0, small.barBox.y1].map((n) => Math.round(n * 100) / 100).join(),
+     [-109.4, -2.2, 193.8, 217.2].join());
+  ok("closeView: the bar box is wider than the bar it holds", small.barBox.x1 - small.barBox.x0 > small.bar);
   eq("closeView: its scale bar is a round number about a quarter across", small.bar, 50);
   const big = G.closeView({ p: [0, 0, 400, 0, 400, 100, 0, 100] }, 1000, 260);
   eq("closeView: a big one gets three times its longer side", big.s, 1200);
@@ -560,6 +587,20 @@ ok("pickRounds: still works when no building is flagged",
      G.neighbours(me, corner, v, 1000, 3).map((o) => o.n).sort().join(), "A,B");
   const cu = G.closeUp(me, corner, 1000, 260, 3);
   eq("close pin: closeUp moves the bar right to keep it", cu.near.map((o) => o.n).sort().join(), "A,B,UnderBar");
+  /* ...and the moved bar is a real box, not just a flag: nothing asserted where it lands,
+     so its x could have been mirrored, divided or built the wrong way round and every
+     "is this pin on the bar" question still came out the same. Same width as the left-hand
+     box (107.2), flush to 94% across, over the same bottom band. */
+  eq("close pin: the moved bar box is the same box, against the right edge",
+     [cu.view.barBox.x0, cu.view.barBox.x1, cu.view.barBox.y0, cu.view.barBox.y1].map((n) => Math.round(n * 100) / 100).join(),
+     [507.2, 614.4, 598.8, 622.2].join());
+  /* k is the caller's, and the default is 3. `k || 3` turning into `k && 3` would quietly
+     cap every caller at 3, and a default of 4 would put a fourth name under the drawing. */
+  {
+    const many = [me, sq("A", 480, 500), sq("B", 520, 500), sq("C", 500, 480), sq("D", 500, 520), sq("E", 460, 500), sq("F", 540, 500)];
+    eq("closeUp: three names when the caller asks for none", G.closeUp(me, many, 1000, 260).near.map((o) => o.n).join(), "A,B,C");
+    eq("closeUp: five when the caller asks for five", G.closeUp(me, many, 1000, 260, 5).near.map((o) => o.n).join(), "A,B,C,D,E");
+  }
   ok("close pin: ... and the bar it moved is in the bottom-right", cu.view.barBox.x0 > v.x + v.s / 2 && cu.view.barBox.x1 <= v.x + v.s, JSON.stringify(cu.view.barBox));
   eq("close pin: with nothing under it the bar stays bottom-left", G.closeUp(me, [me, sq("A", 480, 500)], 1000, 260, 3).view.barBox.x0, v.barBox.x0);
   // Two shapes under one name, exactly equidistant: the dedup keeps the first the caller
@@ -578,6 +619,55 @@ ok("pickRounds: still works when no building is flagged",
      G.neighbours(me, five, v, 1000).map((o) => o.n).join(), "K1,K2,K3");
 }
 
+/* ---- the bar box and the pin radius, at their exact boundaries ------------------
+   Each of these guards is one term of an && chain, and a term can only be seen by an
+   input the OTHER terms let through. The window-edge block above misses the north edge
+   for exactly that reason: its north and south shapes sit at x 500, inside the scale
+   bar's x range, so the bar box rejects them before the edge comparison is reached and
+   `o.y < view.y + view.s` could become `<=` unseen. (2026-12-11: 7 such mutants.) */
+{
+  const sq = (n, x, y) => ({ n, p: [x - 5, y - 5, x + 5, y - 5, x + 5, y + 5, x - 5, y + 5] });
+  const me = sq("Me", 500, 500);
+  const v = G.closeView(me, 1000, 260), bare = Object.assign({}, v, { barBox: null });
+  // All four edges again, this time clear of the bar in x, and with no bar at all.
+  const edges = [me, sq("NorthRim", 600, 370), sq("SouthRim", 600, 630), sq("WestRim", 370, 460), sq("EastRim", 630, 460)];
+  eq("neighbours: a centre on an edge is outside even where the scale bar cannot hide it",
+     G.neighbours(me, edges, bare, 1000, 9).map((o) => o.n).join(), "");
+  eq("neighbours: ... and one metre in from those same four is inside",
+     G.neighbours(me, [me, sq("NorthRim", 600, 371), sq("SouthRim", 600, 629), sq("WestRim", 371, 460), sq("EastRim", 629, 460)],
+                  bare, 1000, 9).map((o) => o.n).sort().join(), "EastRim,NorthRim,SouthRim,WestRim");
+
+  /* A pin exactly TANGENT to the bar box does not cover the bar, so it is still drawn.
+     Round numbers on purpose: window 0..1000, pin radius 10, bar box 100..200 square, so
+     each shape below touches one side of the box dead on and is well clear of the other
+     three. Flip the comparison on that side and that one name disappears. */
+  const V = { x: 0, y: 0, s: 1000, pin: 10, barBox: { x0: 100, x1: 200, y0: 100, y1: 200 } };
+  const tangent = [me, sq("TouchesLeft", 90, 850), sq("TouchesRight", 210, 850),
+    sq("TouchesAbove", 150, 910), sq("TouchesBelow", 150, 790)];
+  eq("close pin: a pin touching the bar box on any one side is still drawn",
+     G.neighbours(me, tangent, V, 1000, 9).map((o) => o.n).sort().join(),
+     "TouchesAbove,TouchesBelow,TouchesLeft,TouchesRight");
+  // ...and one metre further in, each one goes: the line above is not vacuous.
+  for (const [n, x, y] of [["TouchesLeft", 91, 850], ["TouchesRight", 209, 850], ["TouchesAbove", 150, 909], ["TouchesBelow", 150, 791]])
+    eq(`close pin: ${n} one metre further in is not drawn`, G.neighbours(me, [me, sq(n, x, y)], V, 1000, 9).length, 0);
+
+  /* The pin radius is `min(view.pin || 0, view.s / 2)`. A view with no pin must not pull
+     anything in, and a pin wider than half the window must clamp to the centre line --
+     half, not a third, and not twice. */
+  const noPin = { x: 0, y: 0, s: 1000, barBox: null };
+  eq("close pin: a view with no pin radius leaves the centre where it is",
+     G.neighbours(me, [me, sq("Corner", 0.5, 999.5)], noPin, 1000, 9).map((o) => [o.px, o.py].join()).join(), "0.5,0.5");
+  const fatPin = { x: 0, y: 0, s: 1000, pin: 600, barBox: null };
+  eq("close pin: a pin wider than half the window pins every centre to the middle",
+     G.neighbours(me, [me, sq("Low", 10, 990)], fatPin, 1000, 9).map((o) => [o.px, o.py].join()).join(), "500,500");
+
+  /* A name that merely STARTS with digits is a name; only one that is nothing but digits,
+     spaces and dashes is dropped. (The `$` on that pattern was unguarded.) */
+  eq("neighbours: a street number in front of a real name is still a name",
+     G.neighbours(me, [me, sq("550 Escondido Road", 520, 500), sq("288", 540, 500), sq("12-14", 560, 500)], bare, 1000, 9)
+      .map((o) => o.n).join(), "550 Escondido Road");
+}
+
 /* ---- areas: practise one part of campus ----------------------------------- */
 {
   const A = G.areas(B);
@@ -589,6 +679,10 @@ ok("pickRounds: still works when no building is flagged",
   eq("areas: named counts add up to every building",
      A.list.reduce((t, a) => t + a.named, 0), B.length);
   ok("areas: labels are distinct", new Set(A.list.map((a) => a.label)).size === A.list.length);
+/* neighbours() drops a "name" that is nothing but digits, spaces and dashes. Whether it
+   should also drop an EMPTY name never arises on the page -- but only because no building
+   has one, which is a fact about the data, so it is checked rather than assumed. */
+ok("shipped: every building has a name", B.every((b) => String(b.n || "").trim() !== ""), `${B.filter((b) => !String(b.n || "").trim()).length} unnamed`);
   ok("areas: ordered west to east",
      A.list.every((a, i) => i === 0 || A.list[i - 1].centre[0] <= a.centre[0]));
   A.list.forEach((a, i) => {
@@ -666,6 +760,9 @@ ok("pickRounds: still works when no building is flagged",
   eq("parseFixed: drops a bad date, keeps a good one",
      JSON.stringify(G.parseFixed(JSON.stringify({ x: "yesterday", y: "2026-10-24", z: 3 }))),
      JSON.stringify({ y: "2026-10-24" }));
+  // Matched whole, both ends: a value that merely contains a date is not a date.
+  eq("parseFixed: a value that only contains a date is dropped",
+     JSON.stringify(G.parseFixed(JSON.stringify({ a: "on 2026-10-24", b: "2026-10-24 ish" }))), "{}");
 }
 
 /* ---- pin: find it on the map ---------------------------------------------- */
