@@ -127,6 +127,31 @@ ok("distractors: never an outline indistinguishable from the answer's",
 ok("tooSimilar: a building is similar to itself", G.tooSimilar(answer, answer));
 ok("tooSimilar: a 600 m2 L-shape is not a 16,000 m2 hospital",
    !G.tooSimilar(B.find((x) => x.a < 700 && x.q === 1), B.slice().sort((p, q) => q.a - p.a)[0]));
+// tooSimilar's two tolerances are RELATIVE differences against the LARGER value, and the
+// cases above only ever compare a clear match with a clear mismatch, so none of the four
+// operators in them was observed: / could be *, and Math.max could be Math.min, with the
+// real building set still answering identically on all 43,365 of its pairs for one of them.
+// Synthetic rectangles, not real buildings, so a refetch of buildings.json cannot red these.
+const rct = (w, h, a, f, n) => ({ n, a, f, q: 1, p: [0, 0, w, 0, w, h, 0, h] });
+// Same proportions one size up: aspect is long/short, so both are 2.0 and they match.
+// As long*short they would be 20,000 and 24,200 — a 17% gap, well outside the 2% tolerance.
+ok("tooSimilar: aspect is a ratio, so the same shape scaled up still matches",
+   G.tooSimilar(rct(200, 100, 10000, 0.90, "S1"), rct(220, 110, 10100, 0.905, "S2")));
+// 2.00 vs 2.02: the gap is 1% of the aspect, inside 2%. Multiplied instead of divided it
+// would be 0.0404, outside it.
+ok("tooSimilar: the aspect tolerance is a fraction of the aspect, not a product",
+   G.tooSimilar(rct(200, 100, 10000, 0.90, "A1"), rct(202, 100, 10100, 0.905, "A2")));
+// 2.00 vs 2.0404 straddles the two denominators: 0.0404/2.0404 = 0.0198 (inside 2%),
+// 0.0404/2.00 = 0.0202 (outside). Only dividing by the LARGER aspect keeps this a match.
+ok("tooSimilar: the aspect gap is measured against the larger aspect",
+   G.tooSimilar(rct(200, 100, 10000, 0.90, "M1"), rct(204.04, 100, 10100, 0.905, "M2")));
+// 10,000 vs 10,200: 2% apart, inside the 5% area tolerance. As a product it is 2,040,000.
+ok("tooSimilar: the area tolerance is a fraction of the area, not a product",
+   G.tooSimilar(rct(200, 100, 10000, 0.90, "R1"), rct(200, 100, 10200, 0.905, "R2")));
+// 9,510 vs 10,000 straddles the two denominators: 490/10000 = 0.049 (inside 5%),
+// 490/9510 = 0.0515 (outside).
+ok("tooSimilar: the area gap is measured against the larger area",
+   G.tooSimilar(rct(200, 100, 9510, 0.90, "D1"), rct(200, 100, 10000, 0.905, "D2")));
 /* Three candidates, deliberately given in the WRONG order, because a two-element array
    agrees with a broken comparator half the time and with a reversed one always. */
 const target = { n: "T", a: 1000, f: 0.5, p: [0, 0, 10, 0, 10, 9, 5, 9, 0, 5] };
@@ -389,6 +414,18 @@ ok("pickRounds: still works when no building is flagged",
     "2026-10-26": H.days["2026-10-26"] } };
   const st = G.stats(Hs, "2026-10-26");
   eq("stats: an unfinished day is not played", st.played, 5);
+  // The histogram is sized `Math.max(longest day, 10) + 1`, and every fixture here plays
+  // exactly ten rounds, which is the one length at which both halves of that expression
+  // agree. A short day must still get all eleven buckets...
+  const short = (r, k) => ({ n: Array(k).fill("A"), c: Array(k).fill(null).map((_, i) => (i < r ? "A" : "B")) });
+  eq("stats: the histogram keeps eleven buckets for a day shorter than ten rounds",
+     G.stats({ days: { "2026-10-20": short(2, 5), "2026-10-21": short(4, 5) } }, "2026-10-21").dist.length, 11);
+  // ...and a day LONGER than ten must grow it, or dist[12]++ writes past the end. Checking
+  // .length is not enough: that write EXTENDS the array to 13 anyway, leaving a hole at 11
+  // and NaN at 12, and JSON.stringify renders both as null. Join the buckets instead.
+  eq("stats: a day longer than ten rounds gets a real bucket for every score",
+     G.stats({ days: { "2026-10-20": short(12, 12) } }, "2026-10-20").dist.join(","),
+     "0,0,0,0,0,0,0,0,0,0,0,0,1");
   eq("stats: streak survives a today not yet finished", st.streak, 2);
   eq("stats: best streak is the longest run, not the latest", st.best, 3);
   eq("stats: distribution counts a score twice", st.dist[5], 2);
@@ -783,6 +820,9 @@ ok("shipped: every building has a name", B.every((b) => String(b.n || "").trim()
   ok("pinPoints: falls monotonically", [26, 100, 200, 300, 499].map(G.pinPoints)
      .every((v, i, a) => i === 0 || v < a[i - 1]), [26, 100, 200, 300, 499].map(G.pinPoints).join());
   eq("pinPoints: a missing tap scores 0, not NaN", G.pinPoints(undefined), 0);
+  // 100 * (500 - 50) / 475 = 94.7: the score ROUNDS. Every other case above lands on a
+  // value where rounding and truncating agree, and the monotonic check only compares order.
+  eq("pinPoints: the score rounds, it does not truncate", G.pinPoints(50), 95);
   // Every real building: a tap at its own centre-of-ring is close (centre can fall in a
   // courtyard, so not always 0, but never a building away).
   const far = B.filter((b) => G.pinDistance(G.centre(b), b) > 60).map((b) => b.n);
