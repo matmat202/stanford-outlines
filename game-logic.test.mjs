@@ -1393,6 +1393,82 @@ ok("shipped: every building has a name", B.every((b) => String(b.n || "").trim()
   eq("THEN_MAX is the 2000 slider ceiling", G.THEN_MAX, 2000);
 }
 
+/* ---- degenerate and default inputs ---------------------------------------
+ * Seven mutants here were ACCEPTED as equivalent until 2026-12-12, because the
+ * --equiv sweep only ever ran the shipped campus, which is well formed: no
+ * building has a zero-size bbox, every optional argument was passed, and the
+ * playable pool is always far larger than a game. Once the sweep could reach
+ * these arms it reported all seven as DIFFERS -- they change what the player
+ * sees, and nothing here noticed. Each check below is aimed at exactly one.
+ */
+{
+  // pathFor's pad default. `pad == null ? 8 : pad` -- 8 -> 9 changes every drawn
+  // outline, and no test passed pad at all, so the default was never pinned.
+  // pathFor returns an object, so compare its rendering -- and separately refuse
+  // NaN, which a JSON comparison would happily call equal to another NaN's "null".
+  const J = (x) => JSON.stringify(x);
+  const sane = (x) => x && typeof x.d === "string" && x.d.length > 0 &&
+                      !/NaN|Infinity|undefined/.test(x.d) && Number.isFinite(x.scale);
+  const sq = [0, 0, 10, 0, 10, 10, 0, 10];
+  const d8 = G.pathFor(sq, 100, 100), d0 = G.pathFor(sq, 100, 100, 0);
+  eq("pathFor's default pad is 8, not merely 'some padding'",
+     J(G.pathFor(sq, 100, 100, 8)), J(d8));
+  ok("pathFor's default pad is not 9", J(G.pathFor(sq, 100, 100, 9)) !== J(d8),
+     "pad=9 draws the same path as the default");
+  ok("pad=0 fills the box, so the default is doing something", J(d0) !== J(d8));
+
+  // The (b.w || 1) and (b.h || 1) fallbacks: a zero-width or zero-height ring.
+  // The campus has none, so both fallbacks were unobserved. A 1 is the identity
+  // for the division; a 2 halves the scale, which is a visibly smaller outline.
+  const vert = [0, 0, 0, 10, 0, 20];      // w == 0
+  const horiz = [0, 0, 10, 0, 20, 0];     // h == 0
+  const point = [7, 7, 7, 7];             // w == 0 AND h == 0
+  const thin = [0, 0, 0, 0.5, 0, 0.25];   // w == 0, h under 1
+  for (const [nm, ring] of [["zero-width", vert], ["zero-height", horiz],
+                            ["single-point", point], ["sub-unit", thin]]) {
+    ok(`pathFor survives a ${nm} outline with no NaN in the path`,
+       sane(G.pathFor(ring, 40, 40, 0)), J(G.pathFor(ring, 40, 40, 0)));
+  }
+  // The fallback only BINDS the min when the other extent is under 1 -- box / (0 || 1)
+  // is box, the largest term, so for an ordinary ring the other axis wins and changing
+  // the fallback is invisible. That is why a zero-width-but-tall ring does NOT pin it,
+  // and the first version of this check passed while leaving both mutants alive. A point
+  // and a sub-unit ring are the inputs that separate 1 from 2.
+  for (const [nm, ring] of [["single-point", point], ["sub-unit", thin]]) {
+    eq(`pathFor's ${nm} fallback is 1, so the scale is the full box`,
+       G.pathFor(ring, 40, 40, 0).scale, 40);
+    eq(`pathFor's ${nm} fallback is not 2`, G.pathFor(ring, 20, 20, 0).scale, 20);
+  }
+
+  // pickRounds throws only when the pool is SHORTER than n. Exactly n must work:
+  // `playable.length < n` -> `<=` would throw on the boundary, and nothing tested it.
+  const mk = (nm, w) => ({ n: nm, a: 900, f: 0.5, q: 1, w: w, o: 1,
+                           p: [0, 0, 9, 0, 9, 9, 0, 9, 4, 12, 2, 11, 1, 6, 0, 3] });
+  const six = [0, 1, 2, 3, 4, 5].map((i) => mk("S" + i, i < 5 ? 1 : 0));
+  ok("pickRounds accepts a pool of exactly n (the < boundary, not <=)",
+     G.pickRounds(six, G.seedFor("2026-05-05"), 6, 4, 2).length === 6);
+  let threw = false;
+  try { G.pickRounds(six, G.seedFor("2026-05-05"), 7, 4, 2); } catch (e) { threw = true; }
+  ok("pickRounds still throws when the pool is shorter than n", threw);
+
+  // The landmark/rest split cannot fill n here (5 landmarks, 1 other), so the
+  // fallback pool runs: shuffled(playable).slice(0, n). slice(1, n) would drop a
+  // building and return n-1 rounds.
+  eq("the fallback pool slices from 0, so a short split still yields n rounds",
+     G.pickRounds(six, G.seedFor("2026-05-05"), 6, 4, 5).length, 6);
+
+  // pinRounds' (n || 10) default: `&&` instead of `||` yields undefined, and 11
+  // instead of 10 is one extra round. Neither was pinned.
+  const famCap = G.pinRounds(B, G.seedFor("2026-06-06")).length;
+  eq("pinRounds defaults to 10 rounds when n is omitted",
+     famCap, G.pinRounds(B, G.seedFor("2026-06-06"), 10).length);
+  ok("pinRounds' default is 10, not 11",
+     famCap !== G.pinRounds(B, G.seedFor("2026-06-06"), 11).length ||
+     famCap < 10, `default ${famCap}`);
+  eq("pinRounds with n = 0 falls back to the default, not to nothing",
+     G.pinRounds(B, G.seedFor("2026-06-06"), 0).length, famCap);
+}
+
 if (fails.length) {
   console.error(fails.map((f) => "FAIL: " + f).join("\n"));
   console.error(`${pass} passed, ${fails.length} FAILED`);
